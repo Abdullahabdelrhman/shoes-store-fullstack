@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>تسجيل الدخول - متجر الأحذية</title>
+</head>
+<body class="bg-gray-100 h-screen flex items-center justify-center p-4">
+    
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border-t-4 border-pink-500">
+        <div class="flex mb-8 border-b">
+            <button id="loginTab" onclick="switchTab('login')" class="w-1/2 py-3 font-bold text-pink-500 border-b-2 border-pink-500 transition-all">دخول</button>
+            <button id="registerTab" onclick="switchTab('register')" class="w-1/2 py-3 font-bold text-gray-400 hover:text-pink-300 transition-all">حساب جديد</button>
+        </div>
+
+        <h2 id="formTitle" class="text-2xl font-bold mb-6 text-center text-gray-800">مرحباً بك مجدداً</h2>
+        
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">البريد الإلكتروني</label>
+                <input id="email" type="email" placeholder="example@mail.com" class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-pink-500 transition-all">
+            </div>
+            
+            <div id="userSection" class="hidden">
+                <label class="block text-sm text-gray-600 mb-1">الاسم الكامل</label>
+                <input id="username" type="text" placeholder="أدخل اسمك" class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-pink-500 transition-all">
+            </div>
+            
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">كلمة المرور</label>
+                <input id="password" type="password" placeholder="••••••••" class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-pink-500 transition-all">
+            </div>
+
+            <button id="mainBtn" onclick="handleAuth()" class="w-full bg-black text-white py-3 rounded-lg font-bold hover:bg-gray-800 shadow-lg active:scale-95 transition-all">دخول</button>
+        </div>
+        
+        <p id="msg" class="mt-6 text-center text-sm font-medium"></p>
+    </div>
+
+    <script>
+        let currentMode = 'login';
+const API_URL = "http://127.0.0.1:5000/api";
+        function switchTab(mode) {
+            currentMode = mode;
+            const userSection = document.getElementById('userSection');
+            const formTitle = document.getElementById('formTitle');
+            const mainBtn = document.getElementById('mainBtn');
+            const loginTab = document.getElementById('loginTab');
+            const registerTab = document.getElementById('registerTab');
+            const msg = document.getElementById('msg');
+
+            msg.innerText = "";
+
+            if (mode === 'register') {
+                userSection.classList.remove('hidden');
+                formTitle.innerText = "إنشاء حساب جديد";
+                mainBtn.innerText = "تسجيل الحساب";
+                registerTab.className = "w-1/2 py-3 font-bold text-pink-500 border-b-2 border-pink-500 transition-all";
+                loginTab.className = "w-1/2 py-3 font-bold text-gray-400 hover:text-pink-300 transition-all";
+            } else {
+                userSection.classList.add('hidden');
+                formTitle.innerText = "مرحباً بك مجدداً";
+                mainBtn.innerText = "دخول";
+                loginTab.className = "w-1/2 py-3 font-bold text-pink-500 border-b-2 border-pink-500 transition-all";
+                registerTab.className = "w-1/2 py-3 font-bold text-gray-400 hover:text-pink-300 transition-all";
+            }
+        }
+
+        async function handleAuth() {
+            const emailVal = document.getElementById('email').value.trim();
+            const passVal = document.getElementById('password').value.trim();
+            const userVal = document.getElementById('username').value.trim();
+
+            if (!emailVal || !passVal || (currentMode === 'register' && !userVal)) {
+                showMsg("من فضلك أكمل جميع البيانات", "text-red-500");
+                return;
+            }
+
+            const endpoint = currentMode === 'register' ? '/register' : '/login';
+            const bodyData = currentMode === 'register' 
+                ? { username: userVal, email: emailVal, password: passVal }
+                : { email: emailVal, password: passVal };
+
+            try {
+                const response = await fetch(API_URL + endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(bodyData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    if (currentMode === 'register') {
+                        showMsg("تم إنشاء الحساب بنجاح! جرب الدخول الآن", "text-green-600 font-bold");
+                        setTimeout(() => switchTab('login'), 2000);
+                    } else {
+                        // --- التعديل هنا ليتوافق مع صفحاتك الأخرى ---
+                        localStorage.setItem('currentUser', JSON.stringify({
+                            ...data.user,
+                            loggedIn: true
+                        }));
+                        
+                        showMsg("جاري الدخول...", "text-green-600");
+                        
+                        setTimeout(() => {
+                            if (data.user.role === 'admin') {
+                                window.location.href = './admin.html';
+                            } else {
+                                window.location.href = '../index.html';
+                            }
+                        }, 1000);
+                    }
+                } else {
+                    showMsg(data.message || "فشل في العملية", "text-red-500");
+                }
+            } catch (error) {
+                showMsg("السيرفر غير متصل! تأكد من تشغيل Node.js", "text-red-600 font-bold");
+            }
+        }
+
+        function showMsg(text, colorClass) {
+            const msg = document.getElementById('msg');
+            msg.innerText = text;
+            msg.className = `mt-6 text-center text-sm ${colorClass}`;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>لوحة التحكم - إدارة المتجر</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 p-4 md:p-8 font-[Cairo]">
+
+    <header class="max-w-6xl mx-auto mb-8 bg-white shadow-md p-5 flex justify-between items-center rounded-2xl border-r-8 border-pink-500">
+        <div>
+            <h1 class="text-2xl font-black text-gray-800">لوحة تحكم <span class="text-pink-500">الأدمن</span></h1>
+            <p id="adminWelcome" class="text-sm text-gray-500 font-bold"></p>
+        </div>
+        
+        <div class="flex gap-3">
+            <a href="../index.html" class="bg-blue-50 text-blue-600 px-6 py-2 rounded-xl font-bold hover:bg-blue-600 hover:text-white transition-all flex items-center gap-2">
+                معاينة المتجر <i class="fas fa-eye"></i>
+            </a>
+
+            <button onclick="logout()" class="bg-red-50 text-red-600 px-6 py-2 rounded-xl font-bold hover:bg-red-600 hover:text-white transition-all flex items-center gap-2">
+                تسجيل خروج <i class="fas fa-sign-out-alt"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <div class="lg:col-span-3 bg-green-50 p-6 rounded-2xl border border-green-200 shadow-sm">
+            <h2 class="text-lg font-bold text-green-800 mb-4 flex items-center gap-2">
+                <i class="fab fa-whatsapp text-2xl"></i> إعدادات التواصل المباشر
+            </h2>
+            <div class="flex flex-col md:flex-row gap-4">
+                <div class="flex-1">
+                    <label class="block text-xs text-green-600 font-bold mb-1">رقم واتساب المتجر (بصيغة: 2010xxxxxxxx)</label>
+                    <input id="storeWhatsapp" type="text" placeholder="أدخل الرقم هنا..." class="w-full p-3 border-2 border-green-200 rounded-xl outline-none focus:border-green-500 transition-all font-bold text-green-900">
+                </div>
+                <button onclick="updateWhatsapp()" class="bg-green-600 text-white px-10 py-3 rounded-xl font-bold hover:bg-green-700 shadow-lg shadow-green-200 self-end transition-all active:scale-95">
+                    حفظ الرقم الجديد
+                </button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-1 bg-white p-6 rounded-2xl shadow-lg border border-gray-100 h-fit sticky top-8">
+            <h2 class="text-xl font-bold mb-6 text-gray-800 border-r-4 border-pink-500 pr-3">إضافة منتج</h2>
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-sm font-bold text-gray-600 mb-1 text-right">اسم الحذاء</label>
+                    <input id="pName" type="text" placeholder="مثلاً: نايكي إير" class="w-full p-3 border bg-gray-50 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-600 mb-1 text-right">السعر (جنيه)</label>
+                    <input id="pPrice" type="number" placeholder="مثلاً: 1500" class="w-full p-3 border bg-gray-50 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-600 mb-1 text-right">رابط الصورة</label>
+                    <input id="pImage" type="text" placeholder="ضع رابط الصورة هنا" class="w-full p-3 border bg-gray-50 rounded-xl focus:ring-2 focus:ring-pink-500 outline-none">
+                </div>
+                <button onclick="addProduct()" class="w-full bg-black text-white py-4 rounded-xl font-bold hover:bg-gray-800 shadow-xl transition-all active:scale-95">
+                    إضافة للمتجر <i class="fas fa-plus-circle mr-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg border border-gray-100">
+            <h2 class="text-xl font-bold mb-6 text-gray-800 border-r-4 border-blue-500 pr-3">المنتجات الحالية</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-right">
+                    <thead>
+                        <tr class="text-gray-400 border-b text-sm">
+                            <th class="pb-4 font-bold">المنتج</th>
+                            <th class="pb-4 font-bold">السعر</th>
+                            <th class="pb-4 text-center font-bold">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminProductTable" class="divide-y divide-gray-50">
+                        </tbody>
+                </table>
+            </div>
+            <div id="noProducts" class="hidden text-center py-20 text-gray-400">
+                <i class="fas fa-box-open text-5xl mb-4"></i>
+                <p>لا توجد منتجات حالياً في قاعدة البيانات</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:5000/api";
+
+        // 1. حماية الصفحة
+        const user = JSON.parse(localStorage.getItem('currentUser'));
+        if (!user || user.role !== 'admin') {
+            alert("عذراً، هذه الصفحة للأدمن فقط!");
+            window.location.href = 'auth.html';
+        } else {
+            document.getElementById('adminWelcome').innerText = `مرحباً يا ${user.username}، يمكنك التحكم في المتجر الآن.`;
+        }
+
+        // 2. جلب إعدادات الواتساب عند فتح الصفحة
+        async function loadSettings() {
+            try {
+                const res = await fetch(`${API_URL}/settings`);
+                const data = await res.json();
+                if(data.whatsapp) {
+                    document.getElementById('storeWhatsapp').value = data.whatsapp;
+                }
+            } catch (err) { console.error("خطأ في جلب الإعدادات"); }
+        }
+
+        // 3. تحديث رقم الواتساب العام
+        async function updateWhatsapp() {
+            const whatsapp = document.getElementById('storeWhatsapp').value.trim();
+            if(!whatsapp) return alert("من فضلك أدخل الرقم أولاً");
+
+            try {
+                const res = await fetch(`${API_URL}/settings`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ whatsapp })
+                });
+                if(res.ok) alert("تم تحديث رقم واتساب المتجر بنجاح ✅");
+            } catch (err) { alert("فشل الاتصال بالسيرفر"); }
+        }
+
+        // 4. جلب وعرض المنتجات
+        async function loadAdminProducts() {
+            try {
+                const response = await fetch(`${API_URL}/products`);
+                const products = await response.json();
+                const tableBody = document.getElementById('adminProductTable');
+                const noProducts = document.getElementById('noProducts');
+
+                tableBody.innerHTML = "";
+                if (products.length === 0) {
+                    noProducts.classList.remove('hidden');
+                    return;
+                }
+
+                noProducts.classList.add('hidden');
+                products.forEach(p => {
+                    tableBody.innerHTML += `
+                        <tr class="hover:bg-gray-50 transition-all">
+                            <td class="py-4 flex items-center gap-3">
+                                <img src="${p.image}" class="w-12 h-12 object-cover rounded-lg shadow-sm" onerror="this.src='https://via.placeholder.com/50'">
+                                <span class="font-bold text-gray-700">${p.name}</span>
+                            </td>
+                            <td class="py-4 font-bold text-pink-600">${p.price} ج.م</td>
+                            <td class="py-4 text-center">
+                                <button onclick="deleteProduct('${p._id}')" class="text-red-400 hover:text-red-600 p-2 transition-all">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        // 5. إضافة منتج جديد
+        async function addProduct() {
+            const name = document.getElementById('pName').value.trim();
+            const price = document.getElementById('pPrice').value.trim();
+            const image = document.getElementById('pImage').value.trim();
+
+            if(!name || !price || !image) return alert("اكمل بيانات المنتج");
+
+            try {
+                const res = await fetch(`${API_URL}/products`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ name, price, image })
+                });
+                if(res.ok) {
+                    alert("تمت الإضافة ✅");
+                    document.getElementById('pName').value = "";
+                    document.getElementById('pPrice').value = "";
+                    document.getElementById('pImage').value = "";
+                    loadAdminProducts();
+                }
+            } catch (err) { alert("خطأ في السيرفر"); }
+        }
+
+        // 6. حذف منتج
+        async function deleteProduct(id) {
+            if(confirm("هل أنت متأكد من الحذف؟")) {
+                await fetch(`${API_URL}/products/${id}`, { method: 'DELETE' });
+                loadAdminProducts();
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'auth.html';
+        }
+
+        window.onload = () => {
+            loadSettings();
+            loadAdminProducts();
+        };
+    </script>
+</body>
+</html>
